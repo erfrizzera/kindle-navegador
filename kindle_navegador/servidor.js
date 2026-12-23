@@ -226,4 +226,17 @@ http.createServer(async (req, res) => {
     });
   });
 }).listen(PORTA, () => console.log('Navegador do Kindle na porta', PORTA));
+// opção testar_ao_ligar: abre alguns sites e escreve no registro se deu certo, sem precisar do Kindle
+async function testar() {
+  await fetch(HA + '/manifest.json', { signal: AbortSignal.timeout(6000) }).then(async r => { await r.body?.cancel(); console.log('Teste: Home Assistant respondeu', r.status); }, x => console.log('Teste: Home Assistant não respondeu,', x.message));
+  for (const [nome, u] of [['abrir', 'g1.globo.com'], ['rolar', ''], ['abrir', 'pt.wikipedia.org/wiki/Kindle'], ['leitura', ''], ['abrir', 'tempo em Porto Alegre'], ['abrir', 'http://192.168.1.1']]) {
+    const t = Date.now(), q = new URLSearchParams({ u, w: 1236, h: 1430, d: 1 });
+    try {
+      const p = await pagina(); await medida(p, q); await ACOES[nome](p, q); const { png, e } = await foto(p);
+      console.log('Teste:', nome, e.u.slice(0, 80), '|', e.t.slice(0, 60), '|', `página ${e.n} de ${e.q}, ${Math.round(png.length / 1024)} KB, ${Date.now() - t} ms`);
+    } catch (x) { console.log('Teste:', nome, u, 'recusado ou falhou:', String(x.message).split('\n')[0]); }
+  }
+  await fechar(); console.log('Teste: fim, memória', Math.round(process.memoryUsage().rss / 1048576), 'MB');
+}
+if (op.testar_ao_ligar || process.env.TESTAR) fila = fila.then(testar);
 for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => fechar().then(() => process.exit(0)));
