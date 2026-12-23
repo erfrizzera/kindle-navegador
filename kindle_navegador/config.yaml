@@ -1,0 +1,14 @@
+name: Navegador do Kindle
+version: "1.0"
+slug: kindle_navegador
+description: Abre páginas da internet no computador da casa e manda só a imagem pronta para o Kindle.
+arch: [amd64, aarch64]
+startup: application
+boot: auto
+init: false
+ports:
+  8377/tcp: 8377
+options:
+  minutos_parado: 10
+schema:
+  minutos_parado: int(1,120)

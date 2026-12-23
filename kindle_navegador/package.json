@@ -1,0 +1,1 @@
+{"name":"kindle-navegador","version":"1.0.0","private":true,"type":"module","dependencies":{"@mozilla/readability":"^0.6.0","puppeteer-core":"^24.0.0","sharp":"^0.34.0"}}
