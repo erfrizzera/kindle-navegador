@@ -1,5 +1,5 @@
 name: Navegador do Kindle
-version: "1.1"
+version: "1.2"
 slug: kindle_navegador
 description: Abre páginas da internet no computador da casa e manda só a imagem pronta para o Kindle.
 arch: [amd64, aarch64]

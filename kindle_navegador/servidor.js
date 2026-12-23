@@ -124,12 +124,26 @@ function endereco(t) {
   if (/^[\w-]+(\.[\w-]+)+(:\d+)?([/?#].*)?$/.test(t)) return 'https://' + t;
   return 'https://duckduckgo.com/html/?kl=br-pt&q=' + encodeURIComponent(t);
 }
+// site pesado em computador pequeno: passados 9 s, se já há texto na tela, mostra assim mesmo e ele termina de carregar depois
+async function esperar(p, ida) {
+  let fim = false, falha = null;
+  ida.catch(x => { falha = x; }).finally(() => { fim = true; });
+  for (let i = 0; !fim; i++) {
+    await new Promise(r => setTimeout(r, 200));
+    if (i > 45 && i % 5 === 0) {
+      const texto = await Promise.race([p.evaluate('window.__antiga || location.protocol === "about:" ? 0 : (document.body?.innerText || "").trim().length').catch(() => 0), new Promise(r => setTimeout(r, 2000, 0))]);
+      if (texto > 300 && !fim) return;
+    }
+  }
+  if (falha) throw falha;
+}
 async function ir(p, u) {
   modoLeitura = false;
   const alvo = new URL(u);
   if (!/^https?:$/.test(alvo.protocol) || await proibido(alvo.hostname)) throw Object.assign(new Error('Esse endereço não pode ser aberto por aqui.'), { codigo: 403 });
-  await p.goto(alvo.href, { waitUntil: 'domcontentloaded', timeout: 25000 });
-  await assentar(p, 5000);
+  await p.evaluate(() => { window.__antiga = 1; }).catch(() => {});
+  await esperar(p, p.goto(alvo.href, { waitUntil: 'domcontentloaded', timeout: 40000 }));
+  await assentar(p, 3000);
 }
 
 const ACOES = {
@@ -210,6 +224,9 @@ http.createServer(async (req, res) => {
   req.setEncoding('utf8');
   req.on('data', d => { corpo += d; if (corpo.length > 4000) req.destroy(); });
   req.on('end', () => {
+    // o Kindle desiste depois de 8 s sem ouvir nada: um "continue" de tempos em tempos segura a ligação
+    const pulso = setInterval(() => { if (!res.headersSent && !res.destroyed) res.writeContinue(); }, 3000);
+    res.on('close', () => clearInterval(pulso));
     fila = fila.then(async () => {
       if (res.destroyed) return;
       try {
@@ -229,7 +246,7 @@ http.createServer(async (req, res) => {
 // opção testar_ao_ligar: abre alguns sites e escreve no registro se deu certo, sem precisar do Kindle
 async function testar() {
   await fetch(HA + '/manifest.json', { signal: AbortSignal.timeout(6000) }).then(async r => { await r.body?.cancel(); console.log('Teste: Home Assistant respondeu', r.status); }, x => console.log('Teste: Home Assistant não respondeu,', x.message));
-  for (const [nome, u] of [['abrir', 'g1.globo.com'], ['rolar', ''], ['abrir', 'pt.wikipedia.org/wiki/Kindle'], ['leitura', ''], ['abrir', 'tempo em Porto Alegre'], ['abrir', 'http://192.168.1.1']]) {
+  for (const [nome, u] of [['abrir', 'g1.globo.com'], ['rolar', ''], ['abrir', 'www.uol.com.br'], ['abrir', 'pt.wikipedia.org/wiki/Kindle'], ['leitura', ''], ['abrir', 'tempo em Porto Alegre'], ['abrir', 'http://192.168.1.1']]) {
     const t = Date.now(), q = new URLSearchParams({ u, w: 1236, h: 1430, d: 1 });
     try {
       const p = await pagina(); await medida(p, q); await ACOES[nome](p, q); const { png, e } = await foto(p);
