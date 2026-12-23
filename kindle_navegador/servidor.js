@@ -15,7 +15,7 @@ const HA = process.env.HA || 'http://homeassistant:8123';
 const PORTA = +(process.env.PORTA || 8377);
 const PARADO = (op.minutos_parado || 10) * 60000;
 const PERFIL = process.env.PERFIL || '/data/perfil';
-const CHROME = process.env.CHROME || '/usr/bin/chromium-browser';
+const CHROME = process.env.CHROME || ['/usr/bin/chromium-browser', '/usr/bin/chromium'].find(f => fs.existsSync(f));
 const REDE_LOCAL = process.env.REDE_LOCAL === '1';   // só para teste
 const ESCALA = 3;                                      // 3 pontos do Kindle por ponto da página
 
