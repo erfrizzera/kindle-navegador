@@ -1,11 +1,16 @@
 name: Navegador do Kindle
-version: "1.2"
+version: "1.3"
 slug: kindle_navegador
 description: Abre páginas da internet no computador da casa e manda só a imagem pronta para o Kindle.
 arch: [amd64, aarch64]
 startup: application
 boot: auto
 init: false
+ingress: true
+ingress_port: 8377
+panel_icon: mdi:web
+panel_title: Navegador do Kindle
+panel_admin: false
 ports:
   8377/tcp: 8377
 options:

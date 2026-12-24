@@ -213,6 +213,8 @@ const cab = s => encodeURIComponent(String(s).slice(0, 600));
 http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x'), nome = u.pathname.slice(1);
   const erro = (c, m) => { if (!res.headersSent) { res.writeHead(c, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end(m); } };
+  res.setHeader('X-Navegador', '1');   // pelo endereço de fora, o Kindle sabe se quem respondeu foi este app ou o Home Assistant
+  if (nome === '' && req.method === 'GET') return erro(200, 'Este app abre páginas para o Kindle. Use o ícone Navegador no Kindle.');
   let ok;
   try { ok = await confere(req.headers.authorization); } catch { return erro(503, 'O Home Assistant não respondeu.'); }
   if (!ok) return erro(401, 'Acesso negado.');
@@ -225,6 +227,7 @@ http.createServer(async (req, res) => {
   req.on('data', d => { corpo += d; if (corpo.length > 4000) req.destroy(); });
   req.on('end', () => {
     // o Kindle desiste depois de 8 s sem ouvir nada: um "continue" de tempos em tempos segura a ligação
+    // (em casa; de fora, pelo Home Assistant, ele não chega e o Kindle espera calado por mais tempo)
     const pulso = setInterval(() => { if (!res.headersSent && !res.destroyed) res.writeContinue(); }, 3000);
     res.on('close', () => clearInterval(pulso));
     fila = fila.then(async () => {
